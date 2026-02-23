@@ -36,14 +36,14 @@ class PinkModel : ObservableObject {
         let existingPinkNames = pinks.map({ (pink) -> String in return pink.name })
         
         if url == nil {
-            if existingHexValues.contains(hex) {
+            if !existingPinkNames.contains(name) && existingHexValues.contains(hex) {
                 
                 let existingPink = self.pinks.first(where: { $0.hex == hex } )!
                 self.pinks.removeAll(where: { $0.hex == hex })
                 self.pinks.append(Pink(name: name, hex: existingPink.hex))
 
                 
-            } else if existingPinkNames.contains(name){
+            } else if existingPinkNames.contains(name) && !existingHexValues.contains(hex) {
                 
                 let existingPink = self.pinks.first(where: { $0.name == name } )!
                 self.pinks.removeAll(where: { $0.name == name })
@@ -59,14 +59,14 @@ class PinkModel : ObservableObject {
                 self.pinks.append(Pink(name: name, hex: hex))
             }
         } else {
-            if existingHexValues.contains(hex) {
+            if !existingPinkNames.contains(name) && existingHexValues.contains(hex) {
                 
                 let existingPink = self.pinks.first(where: { $0.hex == hex } )!
                 self.pinks.removeAll(where: { $0.hex == hex })
                 self.pinks.append(Pink(name: name, hex: existingPink.hex, imageURL: url))
 
                 
-            } else if existingPinkNames.contains(name){
+            } else if existingPinkNames.contains(name) && !existingHexValues.contains(hex) {
                 
                 let existingPink = self.pinks.first(where: { $0.name == name } )!
                 self.pinks.removeAll(where: { $0.name == name })
@@ -120,13 +120,11 @@ class PinkModel : ObservableObject {
     }
     
     func addToDocuments(name: String, image: UIImage) -> URL? {
-        // get the documents directory url
+        
         let documentsDirectory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first!
-        // choose a name for your image
-        let fileName = "\(name).jpg"
-        // create the destination file url to save your image
+        let fileName = "\(UUID()).jpg"
         let fileURL = documentsDirectory.appendingPathComponent(fileName)
-        // get your UIImage jpeg data representation and check if the destination file url already exists
+
         if let data = image.jpegData(compressionQuality:  1.0),
           !FileManager.default.fileExists(atPath: fileURL.path) {
             do {

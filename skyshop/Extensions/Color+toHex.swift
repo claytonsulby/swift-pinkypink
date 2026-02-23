@@ -58,11 +58,13 @@ extension Color {
             let rgb:Int = (Int)(r*255)<<16 | (Int)(g*255)<<8 | (Int)(b*255)<<0
             return String(format: "%06X", rgb)
             
-        } else {
+        } else if string.starts(with: "#") {
         
             let lowerBound = String.Index(utf16Offset: 1, in: string)
             let upperBound = String.Index(utf16Offset: 6, in: string)
             return String(string[lowerBound...upperBound])
+        } else {
+            return "FFFFFF"
         }
     }
     

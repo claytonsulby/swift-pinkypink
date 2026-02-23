@@ -16,146 +16,143 @@ struct NewPinkSheet: View {
     
     @State var textFieldBinding:String = ""
     @Binding var pickerColor:Color
-        
+    
     @State var imageColors:UIImageColors? = nil
     @State var inputImage:UIImage? = nil
     @State var image:Image? = nil
     
+    var colors:[UIColor]? {
+        
+        var temp:[UIColor]
+        
+        if imageColors == nil {
+            return nil
+        } else {
+            temp = [
+                imageColors!.background,
+                imageColors!.primary,
+                imageColors!.secondary,
+                imageColors!.detail
+            ]
+            
+            temp.removeAll(where: { $0.hex == "000000" || $0.hex == "FFFFFF" } )
+            
+            return temp
+        }
+    }
+    
     var hex:String { pickerColor.hex }
 
+    
     var body: some View {
-        
-        VStack{
-            
-            Rectangle()
-                .frame(maxHeight: 250)
-                .foregroundColor(pinkModel.currentColor) //FIXME: fatal error sometimes missing pinkModel as environment object
-                .ignoresSafeArea(edges: [.top, .leading, .trailing])
-            
-            Group {
-
+        GeometryReader{ geometry in
+            VStack{
                 
-                ColorPicker(selection: $pickerColor, label: {
-                    TextField("Name your color.", text: $textFieldBinding)
-                        .foregroundColor(pinkModel.currentColor)
-                        .font(.system(size: 25, design: .rounded))
-                })
+                Rectangle()
+                    .frame(height: 250)
+                    .foregroundColor(pinkModel.currentColor) //FIXME: fatal error sometimes missing pinkModel as environment object
+                    .ignoresSafeArea(edges: [.top, .leading, .trailing])
+                
+                Group {
+                    
+                    
+                    ColorPicker(selection: $pickerColor, label: {
+                        TextField("Name your color.", text: $textFieldBinding)
+                            .foregroundColor(pinkModel.currentColor)
+                            .font(.system(size: 25, design: .rounded))
+                    })
                     .onChange(of: pickerColor) { newValue in
                         pinkModel.currentColor = newValue
                     }
                     .font(.system(.caption, design: .rounded))
                     .foregroundColor(.primary)
-                
-                HStack{
                     
-                    Button(action: {
-                        newPinkBool.toggle()
-                        if image != nil {
-                            let url = pinkModel.addToDocuments(name: textFieldBinding, image: inputImage!)
-                            pinkModel.addPink(name: textFieldBinding, hex: pickerColor.hex, url: url)
-                        } else {
-                            pinkModel.addPink(name: textFieldBinding, hex: pickerColor.hex, url: nil)
-                        }
-                        
-                        
-                        pinkModel.savePinks()
-                    }) {
-                        Text("Add Pink")
-                            .padding()
-                    }
-                    .background(RoundedRectangle(cornerRadius: 15).opacity(0.2))
-                
-                    Button(action: {
-                        if image == nil {
-                            showingPicker.toggle()
-                        } else {
-                            image = nil
-                        }
-                    }) {
-                        Text((image == nil ? "Choose from Photo" : "Clear photo"))
-                            .padding()
-                    }
-                    .background(RoundedRectangle(cornerRadius: 15).opacity(0.2))
-                    .sheet(isPresented: $showingPicker, onDismiss: loadImage) {
-                        ImagePicker(image: self.$inputImage)
+                    HStack {
+                        Text("#\(pinkModel.currentColor.hex)")
+                            .font(.system(.caption, design: .rounded))
+                            .foregroundColor(.primary)
+                        Spacer()
                     }
                     
-                }
-                Spacer()
-                if image != nil {
-                    GeometryReader{ geometry in
-                        HStack(alignment: .top)
-                        {
+                    HStack{
+                        
+                        Button(action: {
+                            newPinkBool.toggle()
+                            if image != nil {
+                                let url = pinkModel.addToDocuments(name: textFieldBinding, image: inputImage!)
+                                pinkModel.addPink(name: textFieldBinding, hex: pickerColor.hex, url: url)
+                            } else {
+                                pinkModel.addPink(name: textFieldBinding, hex: pickerColor.hex, url: nil)
+                            }
                             
+                            
+                            pinkModel.savePinks()
+                        }) {
+                            Text("Add Pink")
+                                .padding()
+                        }
+                        .background(RoundedRectangle(cornerRadius: 15).opacity(0.2))
+                        
+                        Button(action: {
+                            if image == nil {
+                                showingPicker.toggle()
+                            } else {
+                                image = nil
+                            }
+                        }) {
+                            Text((image == nil ? "Choose from Photo" : "Clear photo"))
+                                .padding()
+                        }
+                        .background(RoundedRectangle(cornerRadius: 15).opacity(0.2))
+                        .sheet(isPresented: $showingPicker, onDismiss: loadImage) {
+                            ImagePicker(image: self.$inputImage)
+                        }
+                        
+                    }
+                    
+                    Spacer(minLength: geometry.size.height/20)
+                    
+                    if image != nil
+                    {
+                        HStack(alignment: .top) {
                             Spacer()
                             Button(action: { showingPicker.toggle() }) {
-                                
                                 image!
                                     .resizable()
                                     .aspectRatio(contentMode: .fill)
+                                    .if( inputImage!.size.height < inputImage!.size.width){
+                                        $0.frame(maxWidth: geometry.size.width/1.1, maxHeight: ((geometry.size.width/1.1)*(inputImage!.size.height / inputImage!.size.width)), alignment: .bottom)
+                                    } else: {
+                                        $0.frame(maxWidth: ((inputImage!.size.width * geometry.size.height/2.5) / inputImage!.size.height), maxHeight: geometry.size.height/2.5, alignment: .bottom)
+                                    }
                                     .clipShape(RoundedRectangle(cornerRadius: 25.0))
-                                    .frame(minWidth: 0, maxWidth: geometry.size.width/1.5, minHeight: 0, maxHeight: geometry.size.width/1.5, alignment: .bottom)
-                                    .ignoresSafeArea(.container)
-
                             }
                             
-                            if image == nil {
-                                EmptyView()
-                            } else {
-                                VStack {
+                            VStack {
+                                
+                                ForEach(colors!, id:\.self){ color in
+                                    
                                     Button(action: {
-                                        pickerColor = Color(imageColors!.background)
-                                        pinkModel.currentColor = Color.init(hex: imageColors!.background.hex)
+                                        pickerColor = Color(color)
+                                        pinkModel.currentColor = Color.init(hex: color.hex)
                                     }) {
                                         RoundedRectangle(cornerRadius: 2.5)
                                             .frame(width: geometry.size.width/15, height: geometry.size.width/15, alignment: .center)
-                                            .foregroundColor(Color(imageColors!.background))
-                                    }
-                                    Button(action: {
-                                        pickerColor = Color(imageColors!.primary)
-                                        pinkModel.currentColor = Color.init(hex: imageColors!.primary.hex)
-                                    }) {
-                                        RoundedRectangle(cornerRadius: 2.5)
-                                            .frame(width: geometry.size.width/15, height: geometry.size.width/15, alignment: .center)
-                                            .foregroundColor(Color(imageColors!.primary))
-                                    }
-                                    Button(action: {
-                                        pickerColor = Color(imageColors!.secondary)
-                                        pinkModel.currentColor = Color.init(hex: imageColors!.secondary.hex)
-                                    }) {
-                                        RoundedRectangle(cornerRadius: 2.5)
-                                            .frame(width: geometry.size.width/15, height: geometry.size.width/15, alignment: .center)
-                                            .foregroundColor(Color(imageColors!.secondary))
-                                    }
-                                    Button(action: {
-                                        pickerColor = Color(imageColors!.detail)
-                                        pinkModel.currentColor = Color.init(hex: imageColors!.detail.hex)
-                                    }) {
-                                        RoundedRectangle(cornerRadius: 2.5)
-                                            .frame(width: geometry.size.width/15, height: geometry.size.width/15, alignment: .center)
-                                            .foregroundColor(Color(imageColors!.detail))
+                                            .foregroundColor(Color(color))
                                     }
                                 }
                             }
                             Spacer()
                         }
+                        .sheet(isPresented: $showingPicker, onDismiss: loadImage) {
+                            ImagePicker(image: self.$inputImage)
+                        }
                     }
-                    .sheet(isPresented: $showingPicker, onDismiss: loadImage) {
-                        ImagePicker(image: self.$inputImage)
-                    }
-                } else {
-                    EmptyView()
-                        .ignoresSafeArea(.keyboard)
-                }
-                
-                
-//                Spacer()
-//                ColorPickerButton(pickerColor: $pickerColor)
-                
-                
-                Spacer()
-            }.padding([.leading, .trailing])
-            
+                    
+                    Spacer(minLength: /*@START_MENU_TOKEN@*/0/*@END_MENU_TOKEN@*/)
+                    
+                }.padding([.leading, .trailing])
+            }
         }
     }
     

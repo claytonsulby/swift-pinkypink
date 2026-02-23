@@ -33,6 +33,7 @@ struct ContentView: View {
                     .padding(.leading)
                     .sheet(isPresented: $newPinkBool, onDismiss: {}, content: {
                         NewPinkSheet(newPinkBool: $newPinkBool, pickerColor: $pickerColor)
+                            .environmentObject(pinkModel)
                     })
                 Spacer()
                 Text("← Tap to add your own!")
